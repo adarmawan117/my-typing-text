@@ -52,25 +52,37 @@ def held(*keys):
 
 
 # Editors often handle whitespace on key-down rather than VK_PACKET.
-WHITESPACE_KEYS = {'\n': 0x0D, '\r': 0x0D, '\t': 0x09, ' ': 0x20}
+SHIFT, ENTER, SPACE = 0x10, 0x0D, 0x20
+KEY_UP, UNICODE = 0x0002, 0x0004
+
+
+def native_key(key, flags=0):
+    """Build a native key event with its Windows scan code."""
+    return Input(1, Payload(Keyboard(key, user.MapVirtualKeyW(key, 0), flags)))
 
 
 def events(char):
-    """Send whitespace as native keys and other text as UTF-16 units."""
-    key = WHITESPACE_KEYS.get(char, 0)
-    if key:
-        scans = (user.MapVirtualKeyW(key, 0),)
-    else:
-        data = char.encode('utf-16-le')
-        scans = (w.WORD * (len(data) // 2)).from_buffer_copy(data)
-    flags = 0 if key else 0x0004  # KEYEVENTF_UNICODE
-    return (Input * (2 * len(scans)))(*(
-        Input(1, Payload(Keyboard(key, scan, flags | direction)))
-        for scan in scans for direction in (0, 0x0002)  # key down, key up
+    """Send Shift+Enter as one batch; tabs are expanded before scheduling."""
+    if char in ('\n', '\r'):
+        return (Input * 4)(native_key(SHIFT), native_key(ENTER),
+                           native_key(ENTER, KEY_UP), native_key(SHIFT, KEY_UP))
+    if char == ' ':
+        return (Input * 2)(native_key(SPACE), native_key(SPACE, KEY_UP))
+    data = char.encode('utf-16-le')
+    units = (w.WORD * (len(data) // 2)).from_buffer_copy(data)
+    return (Input * (2 * len(units)))(*(
+        Input(1, Payload(Keyboard(0, unit, UNICODE | direction)))
+        for unit in units for direction in (0, KEY_UP)
     ))
 
 
 def send(char):
     """Send one character and reject partial writes."""
     batch = events(char)
-    return user.SendInput(len(batch), batch, c.sizeof(Input)) == len(batch)
+    size = c.sizeof(Input)
+    sent = user.SendInput(len(batch), batch, size)
+    if 0 < sent < len(batch) and char in ('\n', '\r'):
+        # Release only the keys left down by a partial chord.
+        pending = batch[2 if sent == 2 else 3:]
+        user.SendInput(len(pending), (Input * len(pending))(*pending), size)
+    return sent == len(batch)

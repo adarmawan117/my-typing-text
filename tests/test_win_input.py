@@ -34,11 +34,21 @@ class InputTests(unittest.TestCase):
         self.assertTrue(win.held(17, 86))
 
     def test_native_whitespace(self):
-        """Enter, Tab and Space need real virtual keys, not Unicode packets."""
-        for char, key in [('\n', 13), ('\r', 13), ('\t', 9), (' ', 32)]:
+        """Check key order and Shift release for both newline conventions."""
+        chord = [(16, 0), (13, 0), (13, 2), (16, 2)]
+        for char, expected in [('\n', chord), ('\r', chord), (' ', [(32, 0), (32, 2)])]:
             with self.subTest(char=char):
-                batch = win.events(char)
-                keys = [item.payload.keyboard for item in batch]
-                self.assertEqual([(k.key, k.flags) for k in keys], [(key, 0), (key, 2)])
-                self.assertGreater(keys[0].scan, 0)
-                self.assertEqual(keys[0].scan, keys[1].scan)
+                keys = [item.payload.keyboard for item in win.events(char)]
+                self.assertEqual([(k.key, k.flags) for k in keys], expected)
+                self.assertTrue(all(k.scan > 0 for k in keys))
+                self.assertEqual(keys[0].scan, keys[-1].scan)
+
+    @patch('src.win_input.user.SendInput')
+    def test_partial_chord(self, send_input):
+        """A partial shortcut must not retry Enter or leave Shift pressed."""
+        for count, released in [(1, [16]), (2, [13, 16]), (3, [16])]:
+            with self.subTest(count=count):
+                send_input.side_effect = [count, len(released)]
+                self.assertFalse(win.send('\n'))
+                keys = [item.payload.keyboard for item in send_input.call_args.args[1]]
+                self.assertEqual([(k.key, k.flags) for k in keys], [(k, 2) for k in released])

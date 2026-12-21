@@ -16,7 +16,7 @@ Aplikasi Windows yang mengganti **Ctrl+V** dengan pengetikan bertahap di posisi 
 | Minimize | Sembunyikan panel tanpa menonaktifkan pintasan |
 | × | Tutup aplikasi |
 
-**Privasi dan batasan:** saat aktif, pintasan berlaku di seluruh desktop. Aplikasi membaca teks polos saat pintasan diterima, bukan riwayat clipboard. Teks tidak disimpan ke berkas oleh aplikasi. Hindari kata sandi, terminal, dan formulir yang dapat terkirim saat Enter ditekan. Untuk menempel gambar, berkas, atau teks berformat, gunakan STOP dahulu.
+**Privasi dan batasan:** saat aktif, pintasan berlaku di seluruh desktop. Aplikasi membaca teks polos saat pintasan diterima, bukan riwayat clipboard. Teks tidak disimpan ke berkas oleh aplikasi. Hindari kata sandi, terminal, dan formulir yang dapat terkirim saat Shift+Enter ditekan. Untuk menempel gambar, berkas, atau teks berformat, gunakan STOP dahulu.
 
 ## Menjalankan dari kode sumber
 
@@ -37,7 +37,7 @@ Untuk membuka aplikasi tanpa konsol, jalankan `.\.venv\Scripts\pythonw.exe -m sr
 | Ctrl+V tidak tersedia | Tutup instance lain atau aplikasi yang memakai pintasan sama, lalu klik Start lagi. |
 | Tidak ada teks yang diketik | Pastikan clipboard berisi teks, fokus berada di editor lain, dan tombol Ctrl serta V sudah dilepas. |
 | Windows menolak input | Uji di Notepad biasa. Windows dapat membatasi input ke aplikasi dengan hak akses lebih tinggi. |
-| Tab memindahkan fokus atau indentasi berubah | Editor tujuan mengatur perilaku tombol. Coba editor teks polos tanpa auto-indent. |
+| Baris baru atau indentasi berubah | Editor tujuan mengatur perilaku tombol. Coba editor teks polos tanpa auto-indent. |
 | STOP gagal melepas pintasan | Klik STOP lagi atau tutup aplikasi sebelum memakai paste biasa. |
 
 ## Struktur proyek
@@ -57,8 +57,8 @@ Model ritme pengetikan menggunakan dua referensi penelitian:
 ## Catatan pemeliharaan untuk AI
 
 - `src/main.py`: Panel PyQt5, idle → Start/RegisterHotKey → Listening → WM_HOTKEY/begin → tick → finish → Listening. stop/close melepas registrasi. Jangan tambahkan loop blocking atau log clipboard. Tombol pintas kedua diabaikan selama proses.
-- `src/win_input.py`: ctypes Win32, identitas HWND foreground + kontrol fokus, SendInput Unicode UTF-16. CRLF/CR dinormalisasi menjadi LF. Enter, Tab, dan setiap spasi dikirim sebagai tombol Windows. Gunakan editor multiline: Enter dapat mengirim pesan, Tab dapat memindahkan fokus, dan auto-indent dapat menambah spasi. Tidak ada penyimpanan teks ke disk oleh aplikasi.
-- [Ritme pengetikan](src/rhythm.py): setiap Ctrl+V memulai tempo baru. Interval dasar 185 ms mengikuti variasi lognormal dengan tempo yang berubah bertahap. Batas total 65–850 ms per interval. Jeda ekstra berlaku di awal kata, setelah tanda baca sebelum spasi atau Tab, dan setelah Enter. Angka ini pilihan desain, bukan hasil pengukuran pengguna.
+- `src/win_input.py`: ctypes Win32, identitas HWND foreground + kontrol fokus, SendInput Unicode UTF-16. CRLF/CR dinormalisasi menjadi LF. Setiap baris baru dikirim sebagai **Shift+Enter**. Setiap Tab diganti **empat spasi** sebelum pengetikan, tanpa mengubah clipboard. Perilaku Shift+Enter dan auto-indent bergantung pada aplikasi tujuan. Tidak ada penyimpanan teks ke disk oleh aplikasi.
+- [Ritme pengetikan](src/rhythm.py): setiap Ctrl+V memulai tempo baru. Interval dasar 185 ms mengikuti variasi lognormal dengan tempo yang berubah bertahap. Batas total 65–850 ms per interval. Jeda ekstra berlaku di awal kata, setelah tanda baca sebelum spasi, dan setelah Shift+Enter. Angka ini pilihan desain, bukan hasil pengukuran pengguna.
 - QTimer single-shot menunggu modifier dilepas. Esc atau klik harus terdeteksi pada tick; tahan Esc sampai batal. Perpindahan dalam kontrol native yang sama (misalnya dua bidang web) belum tentu terdeteksi. Pemeriksaan fokus dan pengiriman tidak atomik.
 - Uji otomatis: `.\.venv\Scripts\python.exe -m unittest discover -v`. Uji manual di Notepad: cek Ctrl+V biasa sebelum Start, teks multiline dan emoji saat aktif, tahan Ctrl, ganti jendela saat mengetik, STOP di tengah, lalu pastikan paste normal setelah STOP dan ×. Uji konflik dengan menjalankan dua instance.
 

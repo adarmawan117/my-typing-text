@@ -178,7 +178,7 @@ class PanelTests(unittest.TestCase):
     def test_preserve_whitespace(self):
         """Preserve leading, repeated and trailing whitespace across blank lines."""
         self.clipboard.text.return_value = '  A    B\r\n\r\n\t\tC\r  '
-        expected = '  A    B\n\n\t\tC\n  '
+        expected = '  A    B\n\n        C\n  '
         self.start_typing()
         for _ in expected:
             self.panel.tick()

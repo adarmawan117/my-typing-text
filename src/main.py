@@ -130,7 +130,8 @@ class Panel(QWidget):
         self.destination = win.target()
         if not self.destination or self.destination[0] == int(self.winId()):
             return self.finish('Pilih kolom teks di aplikasi tujuan.')
-        self.text = QApplication.clipboard().text().replace('\r\n', '\n').replace('\r', '\n')
+        text = QApplication.clipboard().text()
+        self.text = text.replace('\r\n', '\n').replace('\r', '\n').replace('\t', '    ')
         if not self.text:
             return self.finish('Clipboard tidak berisi teks.')
         self.lbl_title.setText('Typing...')

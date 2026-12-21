@@ -49,7 +49,7 @@ class PasteCheck(unittest.TestCase):
         self.addCleanup(panel.close)
         changes = []
         editor.textChanged.connect(lambda: changes.append(editor.toPlainText()))
-        expected = 'a    b\n\n\tc  '
+        expected = 'a    b\n\n    c  '
         panel.show()
         panel.start()
         self.assertTrue(panel.active, panel.lbl_hint.text())
@@ -61,7 +61,7 @@ class PasteCheck(unittest.TestCase):
         self.assertTrue(QTest.qWaitForWindowActive(editor))
         QTest.qWait(250)
         with patch('src.main.QApplication') as qt:
-            qt.clipboard.return_value.text.return_value = expected.replace('\n', '\r\n')
+            qt.clipboard.return_value.text.return_value = 'a    b\r\n\r\n\tc  '
             self.press_paste(editor)
             for _ in range(50 * len(expected)):
                 if len(changes) >= len(expected):
