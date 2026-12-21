@@ -47,11 +47,19 @@ Untuk membuka aplikasi tanpa konsol, jalankan `.\.venv\Scripts\pythonw.exe -m sr
 - [Tes](tests/) — unit test dan pemeriksaan desktop terpisah.
 - [Skrip build](build_exe.cmd) — pembuatan EXE portabel secara manual. Hasil build dan lingkungan virtual tidak disertakan dalam repositori.
 
+## Referensi penelitian
+
+Model ritme pengetikan menggunakan dua referensi penelitian:
+
+1. [Observations on Typing from 136 Million Keystrokes](https://doi.org/10.1145/3173574.3174220) — Dhakal et al. (2018). Penelitian ini mengamati kecepatan dan pola pengetikan sekitar 168.000 partisipan.
+2. [Keystroke Analysis: Reflections on Procedures and Measures](https://doi.org/10.1177/0741088312451108) — Baaijen et al. (2012). Penelitian ini membahas distribusi waktu antarketukan dan jeda selama proses mengetik.
+
 ## Catatan pemeliharaan untuk AI
 
 - `src/main.py`: Panel PyQt5, idle → Start/RegisterHotKey → Listening → WM_HOTKEY/begin → tick → finish → Listening. stop/close melepas registrasi. Jangan tambahkan loop blocking atau log clipboard. Tombol pintas kedua diabaikan selama proses.
 - `src/win_input.py`: ctypes Win32, identitas HWND foreground + kontrol fokus, SendInput Unicode UTF-16. CRLF/CR dinormalisasi menjadi LF. Enter, Tab, dan setiap spasi dikirim sebagai tombol Windows. Gunakan editor multiline: Enter dapat mengirim pesan, Tab dapat memindahkan fokus, dan auto-indent dapat menambah spasi. Tidak ada penyimpanan teks ke disk oleh aplikasi.
-- Kecepatan di Panel.tick: 105–185 ms per karakter, tambahan 100–220 ms setelah tanda baca tertentu dan newline. QTimer single-shot menunggu modifier dilepas. Esc atau klik harus terdeteksi pada tick; tahan Esc sampai batal. Perpindahan dalam kontrol native yang sama (misalnya dua bidang web) belum tentu terdeteksi. Pemeriksaan fokus dan pengiriman tidak atomik.
+- [Ritme pengetikan](src/rhythm.py): setiap Ctrl+V memulai tempo baru. Interval dasar 185 ms mengikuti variasi lognormal dengan tempo yang berubah bertahap. Batas total 65–850 ms per interval. Jeda ekstra berlaku di awal kata, setelah tanda baca sebelum spasi atau Tab, dan setelah Enter. Angka ini pilihan desain, bukan hasil pengukuran pengguna.
+- QTimer single-shot menunggu modifier dilepas. Esc atau klik harus terdeteksi pada tick; tahan Esc sampai batal. Perpindahan dalam kontrol native yang sama (misalnya dua bidang web) belum tentu terdeteksi. Pemeriksaan fokus dan pengiriman tidak atomik.
 - Uji otomatis: `.\.venv\Scripts\python.exe -m unittest discover -v`. Uji manual di Notepad: cek Ctrl+V biasa sebelum Start, teks multiline dan emoji saat aktif, tahan Ctrl, ganti jendela saat mengetik, STOP di tengah, lalu pastikan paste normal setelah STOP dan ×. Uji konflik dengan menjalankan dua instance.
 
 ## Standar regresi

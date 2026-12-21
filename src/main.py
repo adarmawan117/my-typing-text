@@ -1,6 +1,5 @@
 ﻿"""Floating clipboard typist for Windows."""
 from pathlib import Path
-import random
 import sys
 from ctypes import wintypes as w
 
@@ -9,6 +8,7 @@ from PyQt5.QtGui import QColor, QFont, QIcon
 from PyQt5.QtWidgets import (QApplication, QFrame, QGraphicsDropShadowEffect,
                              QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
 import src.win_input as win
+from src.rhythm import TypingRhythm
 
 
 class Panel(QWidget):
@@ -26,6 +26,7 @@ class Panel(QWidget):
         self.destination = None
         self.text = ''
         self.index = 0
+        self.rhythm = TypingRhythm()
         self.timer = QTimer(self, singleShot=True)
         self.timer.timeout.connect(self.tick)
         root = QVBoxLayout(self)
@@ -134,6 +135,7 @@ class Panel(QWidget):
             return self.finish('Clipboard tidak berisi teks.')
         self.lbl_title.setText('Typing...')
         self.lbl_hint.setText('Lepaskan Ctrl + V • Esc untuk batal')
+        self.rhythm = TypingRhythm()
         self.timer.start(35)
 
     def tick(self):
@@ -152,10 +154,7 @@ class Panel(QWidget):
         if self.index == len(self.text):
             return self.finish()
         self.lbl_hint.setText(f'{self.index} / {len(self.text)}   •   Esc untuk batal')
-        delay = random.randint(105, 185)
-        if char in '.!?,;:\n':
-            delay += random.randint(100, 220)
-        self.timer.start(delay)
+        self.timer.start(self.rhythm.interval(char, self.text[self.index]))
 
     def mousePressEvent(self, event):
         """Delegate dragging to the Windows window manager."""

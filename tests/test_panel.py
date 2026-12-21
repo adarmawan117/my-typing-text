@@ -145,15 +145,15 @@ class PanelTests(unittest.TestCase):
         self.panel.tick()
         self.send.assert_called_once_with('A')
 
-    def test_punctuation_delay(self):
-        """Check timing deterministically without sleeping."""
+    def test_context_delay(self):
+        """Schedule the actual adjacent characters without waiting in tests."""
         self.start_typing()
-        with patch('src.main.random.randint', side_effect=[120, 130, 150]) as delay:
+        with patch.object(self.panel.rhythm, 'interval', side_effect=[120, 420]) as delay:
             self.panel.tick()
             self.assertEqual(self.panel.timer.interval(), 120)
             self.panel.tick()
-            self.assertEqual(self.panel.timer.interval(), 280)
-            self.assertEqual(delay.call_args_list, [call(105, 185), call(105, 185), call(100, 220)])
+            self.assertEqual(self.panel.timer.interval(), 420)
+            self.assertEqual(delay.call_args_list, [call('A', '\n'), call('\n', '\U0001f600')])
 
     def test_close(self):
         """Closing during typing releases the shortcut only once."""

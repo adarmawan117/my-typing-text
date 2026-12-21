@@ -63,7 +63,10 @@ class PasteCheck(unittest.TestCase):
         with patch('src.main.QApplication') as qt:
             qt.clipboard.return_value.text.return_value = expected.replace('\n', '\r\n')
             self.press_paste(editor)
-            QTest.qWait(3500)
+            for _ in range(50 * len(expected)):
+                if len(changes) >= len(expected):
+                    break
+                QTest.qWait(20)
             self.assertEqual(editor.pastes, 0)
             self.assertEqual(changes, [expected[:i] for i in range(1, len(expected) + 1)])
             qt.clipboard.return_value.text.assert_called_once_with()
